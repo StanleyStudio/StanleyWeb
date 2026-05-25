@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>神秘任務 🐻🐰</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+  background: #b8dff5;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── SCENE ── */
+#scene {
+  position: relative;
+  width: 100%; height: 100%;
+  overflow: hidden;
+}
+
+/* Sky */
+#sky-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,#8ac8e8 0%,#c4e8f8 55%,#dff4fd 100%);
+  z-index: 0;
+}
+
+/* Sun */
+#sun {
+  position: absolute; top: 6%; right: 8%;
+  width: 62px; height: 62px;
+  background: radial-gradient(circle,#ffe96a 55%,#ffd000 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 28px 10px rgba(255,210,40,.4);
+  z-index: 1;
+  animation: sunPulse 3.5s ease-in-out infinite;
+}
+@keyframes sunPulse {
+  0%,100%{box-shadow:0 0 28px 10px rgba(255,210,40,.35);}
+  50%{box-shadow:0 0 48px 20px rgba(255,210,40,.55);}
+}
+
+/* Clouds */
+.cloud {
+  position: absolute; background: #fff;
+  border-radius: 50px; opacity: .88; z-index: 1;
+}
+.cloud::before,.cloud::after { content:''; position:absolute; background:#fff; border-radius:50%; }
+#c1{width:96px;height:36px;top:10%;left:4%;animation:cDrift 14s ease-in-out infinite;}
+#c1::before{width:48px;height:48px;top:-22px;left:10px;}
+#c1::after{width:34px;height:34px;top:-14px;left:44px;}
+#c2{width:76px;height:28px;top:19%;left:54%;animation:cDrift 20s ease-in-out infinite;}
+#c2::before{width:38px;height:38px;top:-17px;left:9px;}
+#c2::after{width:26px;height:26px;top:-11px;left:34px;}
+#c3{width:58px;height:22px;top:7%;left:34%;animation:cDrift 25s ease-in-out infinite reverse;}
+#c3::before{width:28px;height:28px;top:-13px;left:7px;}
+#c3::after{width:20px;height:20px;top:-9px;left:27px;}
+@keyframes cDrift{0%,100%{transform:translateX(0);}50%{transform:translateX(20px);}}
+
+/* Hills */
+#hills {
+  position: absolute; bottom: 29%; left: 0; right: 0;
+  height: 110px; z-index: 2;
+}
+#hills svg { width:100%; height:100%; }
+
+/* Ground */
+#ground {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 31%;
+  background: linear-gradient(180deg,#7bca7f 0%,#59a05a 40%,#478a47 100%);
+  border-radius: 55% 55% 0 0 / 28px 28px 0 0;
+  z-index: 3;
+}
+
+/* Flowers */
+.flower {
+  position: absolute; bottom: 100%;
+  font-size: 1.25em;
+  animation: flSway 2.8s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+@keyframes flSway{0%,100%{transform:rotate(-7deg);}50%{transform:rotate(7deg);}}
+
+/* Trees */
+.tree{ position:absolute; bottom:100%; display:flex; flex-direction:column; align-items:center; }
+.tree-top{ width:0;height:0; border-left:solid transparent; border-right:solid transparent; border-bottom:solid #5a8a4a; }
+.tree-top2{ border-bottom-color:#8ec97a; margin-top:-10px; }
+.tree-trunk{ background:#8b5e3c; border-radius:3px; }
+
+/* Path */
+#path {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 68px; height: 33%;
+  background: linear-gradient(180deg,#d4b483,#c8a46a);
+  border-radius: 38px 38px 0 0;
+  z-index: 4;
+  box-shadow: 0 0 0 4px rgba(180,140,80,.22);
+}
+
+/* ── CHARACTERS ── */
+.character {
+  position: absolute;
+  bottom: 30%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0;
+  transition:
+    left   .95s cubic-bezier(.22,1,.36,1),
+    right  .95s cubic-bezier(.22,1,.36,1),
+    opacity .65s ease;
+}
+.char-label {
+  font-size: .62em; font-weight: 900;
+  color: #5a3010;
+  background: rgba(255,255,255,.85);
+  border-radius: 20px;
+  padding: 2px 8px;
+  margin-top: 3px;
+}
+
+/* Rabbit faces RIGHT (mirror) — she's already on stage */
+#rabbit { right: 5%; opacity: 1; bottom: 30%; }
+#rabbit svg { transform: scaleX(-1); } /* face the crowd */
+
+/* ── ANIMAL SPEECH BUBBLE (floating above character) ── */
+.animal-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 8px;
+  background: #fff;
+  border: 2px solid #e8c878;
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-size: .72em;
+  font-weight: 800;
+  color: #7a4a20;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(160,100,20,.18);
+  opacity: 0;
+  transition: opacity .4s ease;
+  z-index: 20;
+  letter-spacing: .02em;
+}
+.animal-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -8px; left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #e8c878;
+}
+.animal-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -5px; left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #fff;
+  z-index: 1;
+}
+.animal-bubble.show { opacity: 1; }
+
+/* ── TOP PANEL: avatar + dialog box ── */
+#top-panel {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  padding: 10px 12px 0;
+  gap: 10px;
+  min-height: 90px;
+  pointer-events: none;
+}
+
+/* Speaker avatar circle */
+#speaker-avatar {
+  flex-shrink: 0;
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  border: 3px solid #e8c878;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(160,100,20,.2);
+  overflow: visible;          /* allow envelope to overflow upward */
+  display: flex; align-items: center; justify-content: center;
+  position: relative;         /* anchor for #envelope-area */
+  transition: opacity .4s;
+}
+#speaker-avatar svg { width: 48px; height: 48px; }
+
+/* Dialog bubble */
+#dialog-box {
+  flex: 1;
+  background: #fff;
+  border: 2.5px solid #e8c878;
+  border-radius: 14px;
+  padding: 9px 13px;
+  font-size: .82em;
+  font-weight: 700;
+  color: #5a3010;
+  line-height: 1.55;
+  box-shadow: 0 4px 14px rgba(160,100,20,.15);
+  position: relative;
+  min-height: 52px;
+  display: flex; align-items: center;
+}
+#dialog-box::before {
+  content: '';
+  position: absolute;
+  left: -11px; top: 18px;
+  border: 6px solid transparent;
+  border-right-color: #e8c878;
+}
+#dialog-box::after {
+  content: '';
+  position: absolute;
+  left: -7px; top: 19px;
+  border: 5px solid transparent;
+  border-right-color: #fff;
+  z-index: 1;
+}
+#dialog-text { width: 100%; }
+
+/* Envelope badge — floats above the bear avatar circle in top-panel */
+#envelope-area {
+  position: absolute;
+  bottom: calc(100% + 4px);   /* sits just above the avatar circle */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: none;              /* shown/hidden by JS */
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+#envelope {
+  width: 54px; height: 40px;
+  background: #fff0d0;
+  border-radius: 7px;
+  border: 2px solid #e8c878;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(180,120,30,.22);
+  animation: envBob 2s ease-in-out infinite;
+}
+@keyframes envBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+#envelope::before {
+  content:'';
+  position:absolute; top:0;left:0;right:0;height:50%;
+  background:linear-gradient(135deg,#ffe4a0 0%,transparent 50%),linear-gradient(225deg,#ffe4a0 0%,transparent 50%);
+  border-bottom:2px solid #e8c878;
+  border-radius:7px 7px 0 0;
+  clip-path:polygon(0 0,50% 55%,100% 0);
+}
+#envelope .seal {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:20px;height:20px;background:radial-gradient(circle,#f4a7c3,#e87baa);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.82em;box-shadow:0 2px 7px rgba(220,90,140,.3);z-index:2;
+}
+/* arrow connecting envelope to avatar */
+#envelope-area::after {
+  content:'';
+  display:block;
+  width:0; height:0;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:7px solid #e8c878;
+  margin-top:0;
+}
+
+/* ── PROGRESS DOTS ── */
+#progress {
+  position: absolute;
+  bottom: 5%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex; gap: 7px;
+}
+.dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255,255,255,.5);
+  border: 1.5px solid rgba(180,120,60,.4);
+  transition: background .4s, transform .3s;
+}
+.dot.active { background: #f5c842; transform: scale(1.35); border-color: #c08020; }
+.dot.done   { background: #c0552e; border-color: #8a2010; }
+
+/* ── TAP HINT ── */
+#tap-hint {
+  position: absolute; bottom: 12%; left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  font-size: .78em; font-weight: 800;
+  color: #fff;
+  background: rgba(90,50,15,.52);
+  padding: 6px 18px; border-radius: 30px;
+  cursor: pointer;
+  animation: hintPulse 1.6s ease-in-out infinite;
+}
+@keyframes hintPulse{0%,100%{opacity:.7;transform:translateX(-50%) scale(1);}50%{opacity:1;transform:translateX(-50%) scale(1.06);}}
+
+/* ── WORD BUBBLE (above speaking animal) ── */
+/* (handled by .animal-bubble dynamically) */
+
+/* ── FINALE ── */
+#finale {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  opacity: 0; pointer-events: none;
+  background: rgba(255,248,238,0);
+  transition: opacity .9s ease, background .9s ease;
+}
+#finale.show {
+  opacity: 1; pointer-events: all;
+  background: rgba(255,248,238,.94);
+}
+
+/* Animal parade: two centred rows */
+#finale-parade {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+}
+.parade-row {
+  display: flex; align-items: flex-end;
+  justify-content: center; gap: 0px;
+}
+.parade-char {
+  display: flex; flex-direction: column; align-items: center;
+  animation: finBounce 1.1s ease-in-out infinite;
+}
+.parade-char:nth-child(2){animation-delay:.13s;}
+.parade-char:nth-child(3){animation-delay:.26s;}
+.parade-char:nth-child(4){animation-delay:.39s;}
+@keyframes finBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+.parade-label {
+  font-size:.48em; font-weight:900; color:#7a4a20;
+  background: rgba(255,255,255,.82);
+  border-radius: 10px; padding: 1px 5px; margin-top: 1px;
+  white-space: nowrap;
+}
+
+.finale-main {
+  font-size: clamp(1.15em,5vw,1.9em);
+  font-weight: 900; color: #c0552e;
+  text-align: center; line-height: 1.65;
+  padding: 0 18px;
+  text-shadow: 0 2px 8px rgba(200,80,40,.14);
+}
+.finale-sub {
+  font-size: .88em; font-weight: 700;
+  color: #7a4a20; text-align: center;
+  line-height: 1.75; padding: 0 24px;
+}
+#btn-replay {
+  margin-top: 4px;
+  background: linear-gradient(135deg,#f4a7c3,#e87baa);
+  border: none; border-radius: 30px;
+  padding: 9px 30px;
+  font-family: 'Nunito', sans-serif;
+  font-size: .86em; font-weight: 900; color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(220,90,140,.3);
+  letter-spacing: .04em;
+  transition: transform .15s, box-shadow .15s;
+}
+#btn-replay:active { transform: scale(.94); }
+#confetti-canvas {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 39;
+}
+
+/* ── SPARKLES (word reveal) ── */
+.sparkle {
+  position: absolute; pointer-events: none; z-index: 30;
+  font-size: 1.1em;
+  animation: spPop .65s ease-out forwards;
+}
+@keyframes spPop{0%{opacity:1;transform:scale(0) rotate(0deg);}60%{opacity:1;transform:scale(1.5) rotate(25deg);}100%{opacity:0;transform:scale(.7) rotate(55deg);}}
+</style>
+</head>
+<body>
+<div id="scene">
+
+  <!-- Background layers -->
+  <div id="sky-bg"></div>
+  <div id="sun"></div>
+  <div class="cloud" id="c1"></div>
+  <div class="cloud" id="c2"></div>
+  <div class="cloud" id="c3"></div>
+
+  <div id="hills">
+    <svg viewBox="0 0 400 110" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="75"  cy="110" rx="125" ry="78" fill="#8dc98a"/>
+      <ellipse cx="255" cy="110" rx="155" ry="88" fill="#79ba76"/>
+      <ellipse cx="368" cy="110" rx="98"  ry="64" fill="#91cf8d"/>
+    </svg>
+  </div>
+
+  <div id="ground">
+    <div class="flower" style="left:7%;animation-delay:.3s">🌸</div>
+    <div class="flower" style="left:15%;animation-delay:.8s">🌼</div>
+    <div class="flower" style="left:21%;animation-delay:.1s">🌺</div>
+    <div class="flower" style="right:7%;animation-delay:.5s">🌷</div>
+    <div class="flower" style="right:15%;animation-delay:.9s">🌸</div>
+    <div class="flower" style="right:23%;animation-delay:.2s">🌼</div>
+    <div class="flower" style="left:38%;animation-delay:.6s">🌻</div>
+    <div class="flower" style="right:38%;animation-delay:.4s">🌺</div>
+
+    <div class="tree" style="position:absolute;left:2%;bottom:100%">
+      <div class="tree-top" style="border-left-width:22px;border-right-width:22px;border-bottom-width:50px;"></div>
+      <div class="tree-top tree-top2" style="border-left-width:18px;border-right-width:18px;border-bottom-width:38px;"></div>
+      <div class="tree-trunk" style="width:10px;height:22px;"></div>
+    </div>
+    <div class="tree" style="position:absolute;right:2%;bottom:100%">
+      <div class="tree-top" style="border-left-width:24px;border-right-width:24px;border-bottom-width:54px;"></div>
+      <div class="tree-top tree-top2" style="border-left-width:19px;border-right-width:19px;border-bottom-width:40px;"></div>
+      <div class="tree-trunk" style="width:11px;height:24px;"></div>
+    </div>
+  </div>
+
+  <div id="path"></div>
+
+  <!-- ── CHARACTERS ── -->
+
+  <!-- Bear (comes from left) -->
+  <div class="character" id="bear" style="left:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-bear"></div>
+    <svg class="bear-svg" width="80" height="92" viewBox="0 0 110 130" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="55" cy="95" rx="32" ry="30" fill="#c8956a"/>
+      <ellipse cx="55" cy="100" rx="18" ry="18" fill="#e8c49a"/>
+      <ellipse cx="24" cy="95" rx="10" ry="8" fill="#c8956a" transform="rotate(-20,24,95)"/>
+      <ellipse cx="86" cy="95" rx="10" ry="8" fill="#c8956a" transform="rotate(20,86,95)"/>
+      <ellipse cx="40" cy="122" rx="10" ry="8" fill="#b07848"/>
+      <ellipse cx="70" cy="122" rx="10" ry="8" fill="#b07848"/>
+      <circle cx="55" cy="52" r="30" fill="#c8956a"/>
+      <circle cx="30" cy="28" r="14" fill="#c8956a"/>
+      <circle cx="30" cy="28" r="8"  fill="#e8a080"/>
+      <circle cx="80" cy="28" r="14" fill="#c8956a"/>
+      <circle cx="80" cy="28" r="8"  fill="#e8a080"/>
+      <ellipse cx="55" cy="56" rx="18" ry="14" fill="#e8c49a"/>
+      <circle cx="46" cy="46" r="5"   fill="#3a2010"/>
+      <circle cx="64" cy="46" r="5"   fill="#3a2010"/>
+      <circle cx="47.5" cy="44.5" r="1.8" fill="#fff"/>
+      <circle cx="65.5" cy="44.5" r="1.8" fill="#fff"/>
+      <ellipse cx="55" cy="56" rx="5"  ry="3.5" fill="#7a3a18"/>
+      <path d="M50 61 Q55 66 60 61" fill="none" stroke="#7a3a18" stroke-width="1.8" stroke-linecap="round"/>
+      <ellipse cx="42" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".5"/>
+      <ellipse cx="68" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".5"/>
+      <rect x="34" y="74" width="42" height="10" rx="5" fill="#e87baa"/>
+      <rect x="52" y="74" width="12" height="16" rx="6" fill="#e87baa"/>
+    </svg>
+    <div class="char-label">🐻 熊熊</div>
+  </div>
+
+  <!-- Fox (comes from left) -->
+  <div class="character" id="fox" style="left:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-fox"></div>
+    <svg width="72" height="84" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="82" rx="25" ry="22" fill="#e8844a"/>
+      <ellipse cx="50" cy="87" rx="13" ry="13" fill="#f8d8b0"/>
+      <ellipse cx="80" cy="90" rx="18" ry="10" fill="#e8844a" transform="rotate(-30,80,90)"/>
+      <ellipse cx="86" cy="82" rx="8"  ry="5"  fill="#fff" transform="rotate(-30,86,82)"/>
+      <ellipse cx="36" cy="100" rx="8" ry="6" fill="#c8602a"/>
+      <ellipse cx="64" cy="100" rx="8" ry="6" fill="#c8602a"/>
+      <ellipse cx="26" cy="82" rx="8" ry="6" fill="#e8844a" transform="rotate(-25,26,82)"/>
+      <ellipse cx="74" cy="82" rx="8" ry="6" fill="#e8844a" transform="rotate(25,74,82)"/>
+      <circle cx="50" cy="46" r="24" fill="#e8844a"/>
+      <polygon points="30,30 22,8 40,22"  fill="#e8844a"/>
+      <polygon points="31,28 25,14 38,22" fill="#f4a0a0"/>
+      <polygon points="70,30 78,8 60,22"  fill="#e8844a"/>
+      <polygon points="69,28 75,14 62,22" fill="#f4a0a0"/>
+      <ellipse cx="50" cy="52" rx="14" ry="11" fill="#f8d8b0"/>
+      <ellipse cx="42" cy="43" rx="5"  ry="5.5" fill="#3a2010"/>
+      <ellipse cx="58" cy="43" rx="5"  ry="5.5" fill="#3a2010"/>
+      <circle cx="43.5" cy="41.5" r="1.8" fill="#fff"/>
+      <circle cx="59.5" cy="41.5" r="1.8" fill="#fff"/>
+      <ellipse cx="50" cy="52" rx="4" ry="2.8" fill="#3a2010"/>
+      <path d="M46 56 Q50 60 54 56" fill="none" stroke="#3a2010" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="38" cy="50" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+      <ellipse cx="62" cy="50" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+    </svg>
+    <div class="char-label">🦊 狐狸</div>
+  </div>
+
+  <!-- Frog (comes from left) -->
+  <div class="character" id="frog" style="left:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-frog"></div>
+    <svg width="66" height="74" viewBox="0 0 100 95" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="70" rx="30" ry="22" fill="#6dbf7e"/>
+      <ellipse cx="50" cy="74" rx="18" ry="14" fill="#c8f0c8"/>
+      <ellipse cx="24" cy="84" rx="14" ry="7" fill="#5aaf6e" transform="rotate(20,24,84)"/>
+      <ellipse cx="76" cy="84" rx="14" ry="7" fill="#5aaf6e" transform="rotate(-20,76,84)"/>
+      <ellipse cx="22" cy="68" rx="10" ry="6" fill="#6dbf7e" transform="rotate(-30,22,68)"/>
+      <ellipse cx="78" cy="68" rx="10" ry="6" fill="#6dbf7e" transform="rotate(30,78,68)"/>
+      <ellipse cx="50" cy="45" rx="28" ry="24" fill="#6dbf7e"/>
+      <circle cx="35" cy="28" r="12" fill="#5aaf6e"/>
+      <circle cx="65" cy="28" r="12" fill="#5aaf6e"/>
+      <circle cx="35" cy="28" r="8"  fill="#fff"/>
+      <circle cx="65" cy="28" r="8"  fill="#fff"/>
+      <circle cx="35" cy="28" r="5"  fill="#2a3010"/>
+      <circle cx="65" cy="28" r="5"  fill="#2a3010"/>
+      <circle cx="36.5" cy="26.5" r="2" fill="#fff"/>
+      <circle cx="66.5" cy="26.5" r="2" fill="#fff"/>
+      <circle cx="46" cy="46" r="2.5" fill="#4a9a5a"/>
+      <circle cx="54" cy="46" r="2.5" fill="#4a9a5a"/>
+      <path d="M34 55 Q50 68 66 55" fill="none" stroke="#3a8a4a" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="30" cy="48" rx="6" ry="4" fill="#f4a7c3" opacity=".4"/>
+      <ellipse cx="70" cy="48" rx="6" ry="4" fill="#f4a7c3" opacity=".4"/>
+    </svg>
+    <div class="char-label">🐸 青蛙</div>
+  </div>
+
+  <!-- Squirrel (comes from left) -->
+  <div class="character" id="squirrel" style="left:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-squirrel"></div>
+    <svg width="66" height="80" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="76" cy="78" rx="22" ry="30" fill="#d4854a" transform="rotate(-20,76,78)"/>
+      <ellipse cx="72" cy="72" rx="14" ry="22" fill="#e8b080" transform="rotate(-20,72,72)"/>
+      <ellipse cx="46" cy="85" rx="23" ry="22" fill="#c86a2e"/>
+      <ellipse cx="46" cy="90" rx="12" ry="13" fill="#e8c09a"/>
+      <ellipse cx="24" cy="84" rx="9" ry="6" fill="#c86a2e" transform="rotate(-20,24,84)"/>
+      <ellipse cx="68" cy="84" rx="9" ry="6" fill="#c86a2e" transform="rotate(20,68,84)"/>
+      <ellipse cx="34" cy="104" rx="9" ry="6" fill="#a85020"/>
+      <ellipse cx="58" cy="104" rx="9" ry="6" fill="#a85020"/>
+      <circle cx="46" cy="50" r="24" fill="#c86a2e"/>
+      <circle cx="30" cy="30" r="10" fill="#c86a2e"/>
+      <circle cx="30" cy="30" r="5"  fill="#e8a080"/>
+      <circle cx="62" cy="30" r="10" fill="#c86a2e"/>
+      <circle cx="62" cy="30" r="5"  fill="#e8a080"/>
+      <ellipse cx="46" cy="55" rx="14" ry="11" fill="#e8c09a"/>
+      <circle cx="38" cy="45" r="5"   fill="#3a1a08"/>
+      <circle cx="54" cy="45" r="5"   fill="#3a1a08"/>
+      <circle cx="39.5" cy="43.5" r="1.8" fill="#fff"/>
+      <circle cx="55.5" cy="43.5" r="1.8" fill="#fff"/>
+      <ellipse cx="46" cy="55" rx="3.5" ry="2.5" fill="#7a3018"/>
+      <path d="M42 59 Q46 63 50 59" fill="none" stroke="#7a3018" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="32" cy="57" rx="7" ry="6" fill="#e0a870" opacity=".7"/>
+      <ellipse cx="60" cy="57" rx="7" ry="6" fill="#e0a870" opacity=".7"/>
+      <ellipse cx="33" cy="52" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+      <ellipse cx="59" cy="52" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+    </svg>
+    <div class="char-label">🐿 松鼠</div>
+  </div>
+
+  <!-- Hedgehog (comes from left) -->
+  <div class="character" id="hedgehog" style="left:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-hedgehog"></div>
+    <svg width="64" height="62" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="55" cy="62" rx="38" ry="22" fill="#8b6a40"/>
+      <polygon points="25,52 20,35 32,48" fill="#6a4a20"/>
+      <polygon points="35,45 32,26 42,42" fill="#7a5a2e"/>
+      <polygon points="48,40 48,20 55,38" fill="#6a4a20"/>
+      <polygon points="62,40 65,20 70,38" fill="#7a5a2e"/>
+      <polygon points="75,44 80,26 82,42" fill="#6a4a20"/>
+      <polygon points="84,52 90,35 88,50" fill="#7a5a2e"/>
+      <ellipse cx="52" cy="66" rx="22" ry="14" fill="#d4b080"/>
+      <ellipse cx="36" cy="78" rx="10" ry="6" fill="#8b6a40"/>
+      <ellipse cx="60" cy="80" rx="10" ry="6" fill="#8b6a40"/>
+      <circle cx="26" cy="52" r="20" fill="#c8a068"/>
+      <ellipse cx="16" cy="55" rx="10" ry="8" fill="#d4b080"/>
+      <circle cx="22" cy="48" r="5"   fill="#3a2010"/>
+      <circle cx="23.5" cy="46.5" r="1.8" fill="#fff"/>
+      <ellipse cx="12" cy="55" rx="4" ry="3" fill="#3a1a08"/>
+      <path d="M12 59 Q17 64 22 60" fill="none" stroke="#3a1a08" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="28" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".45"/>
+    </svg>
+    <div class="char-label">🦔 刺蝟</div>
+  </div>
+
+  <!-- Deer (comes from right) -->
+  <div class="character" id="deer" style="right:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-deer"></div>
+    <svg width="68" height="92" viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+      <line x1="38" y1="18" x2="26" y2="4"  stroke="#8b5e3c" stroke-width="5" stroke-linecap="round"/>
+      <line x1="26" y1="4"  x2="18" y2="14" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+      <line x1="26" y1="4"  x2="22" y2="0"  stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+      <line x1="62" y1="18" x2="74" y2="4"  stroke="#8b5e3c" stroke-width="5" stroke-linecap="round"/>
+      <line x1="74" y1="4"  x2="82" y2="14" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+      <line x1="74" y1="4"  x2="78" y2="0"  stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="50" cy="95" rx="26" ry="28" fill="#c8824a"/>
+      <circle cx="50" cy="95" r="16"  fill="#e8b080" opacity=".7"/>
+      <circle cx="44" cy="88" r="5"   fill="#fff" opacity=".4"/>
+      <circle cx="56" cy="92" r="4"   fill="#fff" opacity=".4"/>
+      <rect x="34" y="116" width="10" height="14" rx="5" fill="#a86030"/>
+      <rect x="56" y="116" width="10" height="14" rx="5" fill="#a86030"/>
+      <ellipse cx="24" cy="92" rx="9" ry="6" fill="#c8824a" transform="rotate(-25,24,92)"/>
+      <ellipse cx="76" cy="92" rx="9" ry="6" fill="#c8824a" transform="rotate(25,76,92)"/>
+      <ellipse cx="50" cy="72" rx="13" ry="12" fill="#c8824a"/>
+      <ellipse cx="50" cy="50" rx="22" ry="24" fill="#c8824a"/>
+      <ellipse cx="28" cy="45" rx="10" ry="14" fill="#c8824a" transform="rotate(-20,28,45)"/>
+      <ellipse cx="28" cy="45" rx="5"  ry="9"  fill="#e8a080" transform="rotate(-20,28,45)"/>
+      <ellipse cx="72" cy="45" rx="10" ry="14" fill="#c8824a" transform="rotate(20,72,45)"/>
+      <ellipse cx="72" cy="45" rx="5"  ry="9"  fill="#e8a080" transform="rotate(20,72,45)"/>
+      <ellipse cx="50" cy="56" rx="14" ry="11" fill="#e8b080"/>
+      <circle cx="42" cy="45" r="5"   fill="#3a2010"/>
+      <circle cx="58" cy="45" r="5"   fill="#3a2010"/>
+      <circle cx="43.5" cy="43.5" r="1.8" fill="#fff"/>
+      <circle cx="59.5" cy="43.5" r="1.8" fill="#fff"/>
+      <ellipse cx="50" cy="56" rx="4" ry="3" fill="#3a1a08"/>
+      <path d="M46 60 Q50 65 54 60" fill="none" stroke="#3a1a08" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="37" cy="53" rx="6" ry="4" fill="#f4a7c3" opacity=".45"/>
+      <ellipse cx="63" cy="53" rx="6" ry="4" fill="#f4a7c3" opacity=".45"/>
+    </svg>
+    <div class="char-label">🦌 小鹿</div>
+  </div>
+
+  <!-- Bird (new — says H.B.D, flies in from right) -->
+  <div class="character" id="bird" style="right:-120px;opacity:0">
+    <div class="animal-bubble" id="bubble-bird"></div>
+    <svg width="62" height="72" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+      <!-- body -->
+      <ellipse cx="50" cy="78" rx="26" ry="24" fill="#a8d4f5"/>
+      <!-- belly -->
+      <ellipse cx="50" cy="84" rx="15" ry="15" fill="#e0f2ff"/>
+      <!-- tail feathers -->
+      <ellipse cx="76" cy="84" rx="16" ry="7" fill="#7bbce8" transform="rotate(18,76,84)"/>
+      <ellipse cx="80" cy="90" rx="11" ry="5" fill="#5aaad8" transform="rotate(32,80,90)"/>
+      <!-- wing -->
+      <ellipse cx="36" cy="74" rx="18" ry="9" fill="#7bbce8" transform="rotate(-22,36,74)"/>
+      <!-- legs -->
+      <line x1="42" y1="100" x2="36" y2="110" stroke="#f5c842" stroke-width="3" stroke-linecap="round"/>
+      <line x1="36" y1="110" x2="30" y2="107" stroke="#f5c842" stroke-width="2" stroke-linecap="round"/>
+      <line x1="36" y1="110" x2="34" y2="114" stroke="#f5c842" stroke-width="2" stroke-linecap="round"/>
+      <line x1="58" y1="100" x2="62" y2="110" stroke="#f5c842" stroke-width="3" stroke-linecap="round"/>
+      <line x1="62" y1="110" x2="68" y2="107" stroke="#f5c842" stroke-width="2" stroke-linecap="round"/>
+      <line x1="62" y1="110" x2="64" y2="114" stroke="#f5c842" stroke-width="2" stroke-linecap="round"/>
+      <!-- head -->
+      <circle cx="50" cy="44" r="26" fill="#a8d4f5"/>
+      <!-- crest feathers -->
+      <ellipse cx="42" cy="20" rx="5" ry="12" fill="#7bbce8" transform="rotate(-15,42,20)"/>
+      <ellipse cx="50" cy="18" rx="5" ry="13" fill="#5aaad8"/>
+      <ellipse cx="58" cy="20" rx="5" ry="12" fill="#7bbce8" transform="rotate(15,58,20)"/>
+      <!-- face -->
+      <ellipse cx="50" cy="48" rx="14" ry="12" fill="#e0f2ff"/>
+      <!-- eye -->
+      <circle cx="42" cy="40" r="5.5" fill="#3a2010"/>
+      <circle cx="43.5" cy="38.5" r="2" fill="#fff"/>
+      <!-- beak -->
+      <polygon points="30,48 41,44 41,52" fill="#f5c842"/>
+      <!-- blush -->
+      <ellipse cx="45" cy="50" rx="6" ry="3.5" fill="#f4a7c3" opacity=".5"/>
+    </svg>
+    <div class="char-label">🐦 小鳥</div>
+  </div>
+
+  <!-- Rabbit — always on stage, BACK TO SCREEN facing the animal crowd -->
+  <div class="character" id="rabbit" style="right:3%;opacity:1;bottom:30%">
+    <div class="animal-bubble" id="bubble-rabbit"></div>
+    <!-- scaleX(-1) so rabbit faces LEFT = toward other animals -->
+    <svg width="66" height="84" viewBox="0 0 100 125" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(-1)">
+      <ellipse cx="50" cy="90" rx="26" ry="26" fill="#f8f0f0"/>
+      <ellipse cx="50" cy="95" rx="14" ry="14" fill="#ffe8e8"/>
+      <ellipse cx="24" cy="90" rx="9" ry="7" fill="#f8f0f0" transform="rotate(-20,24,90)"/>
+      <ellipse cx="76" cy="90" rx="9" ry="7" fill="#f8f0f0" transform="rotate(20,76,90)"/>
+      <ellipse cx="38" cy="113" rx="9" ry="7" fill="#eee0e0"/>
+      <ellipse cx="62" cy="113" rx="9" ry="7" fill="#eee0e0"/>
+      <circle cx="50" cy="52" r="26" fill="#f8f0f0"/>
+      <ellipse cx="36" cy="20" rx="8" ry="22" fill="#f8f0f0"/>
+      <ellipse cx="36" cy="20" rx="4" ry="16" fill="#f4b8c0"/>
+      <ellipse cx="64" cy="20" rx="8" ry="22" fill="#f8f0f0"/>
+      <ellipse cx="64" cy="20" rx="4" ry="16" fill="#f4b8c0"/>
+      <ellipse cx="50" cy="57" rx="15" ry="12" fill="#ffe8e8"/>
+      <circle cx="42" cy="47" r="5" fill="#3a2030"/>
+      <circle cx="58" cy="47" r="5" fill="#3a2030"/>
+      <circle cx="43.5" cy="45.5" r="1.8" fill="#fff"/>
+      <circle cx="59.5" cy="45.5" r="1.8" fill="#fff"/>
+      <ellipse cx="50" cy="57" rx="4" ry="2.8" fill="#f08090"/>
+      <path d="M46 61 Q50 65 54 61" fill="none" stroke="#d06070" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="38" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+      <ellipse cx="62" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+      <path d="M40 72 Q50 78 60 72" fill="none" stroke="#f4a7c3" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="50" cy="74" r="4" fill="#e87baa"/>
+    </svg>
+    <div class="char-label">🐰 兔兔</div>
+  </div>
+
+  <!-- Top panel: avatar + dialog -->
+  <div id="top-panel">
+    <div id="speaker-avatar">
+      <!-- Envelope badge sits above this avatar when bear is speaking steps 0-1 -->
+      <div id="envelope-area">
+        <div id="envelope"><div class="seal">🎀</div></div>
+      </div>
+    </div>
+    <div id="dialog-box"><div id="dialog-text"></div></div>
+  </div>
+
+  <!-- Progress dots (10 total: steps 0-8 + finale) -->
+  <div id="progress">
+    <div class="dot active" id="d0"></div>
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+    <div class="dot" id="d4"></div>
+    <div class="dot" id="d5"></div>
+    <div class="dot" id="d6"></div>
+    <div class="dot" id="d7"></div>
+    <div class="dot" id="d8"></div>
+    <div class="dot" id="d9"></div>
+  </div>
+
+  <!-- Tap hint -->
+  <div id="tap-hint">👆 點擊繼續</div>
+
+  <!-- Finale overlay -->
+  <div id="finale">
+    <canvas id="confetti-canvas"></canvas>
+    <!-- Two-row animal parade, built by JS -->
+    <div id="finale-parade"></div>
+    <div class="finale-main" id="finale-main"></div>
+    <div class="finale-sub" id="finale-sub"></div>
+    <button id="btn-replay" onclick="replayStory(event)">↺ 再看一次</button>
+  </div>
+
+</div><!-- #scene -->
+
+<script>
+// ── AVATAR SVGs for top panel ──
+const AVATARS = {
+  bear: `<svg width="48" height="48" viewBox="0 0 110 80" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="30" cy="28" r="14" fill="#c8956a"/><circle cx="30" cy="28" r="8" fill="#e8a080"/>
+    <circle cx="80" cy="28" r="14" fill="#c8956a"/><circle cx="80" cy="28" r="8" fill="#e8a080"/>
+    <circle cx="55" cy="52" r="30" fill="#c8956a"/>
+    <ellipse cx="55" cy="56" rx="18" ry="14" fill="#e8c49a"/>
+    <circle cx="46" cy="46" r="5" fill="#3a2010"/><circle cx="64" cy="46" r="5" fill="#3a2010"/>
+    <circle cx="47.5" cy="44.5" r="1.8" fill="#fff"/><circle cx="65.5" cy="44.5" r="1.8" fill="#fff"/>
+    <ellipse cx="55" cy="56" rx="5" ry="3.5" fill="#7a3a18"/>
+    <path d="M50 61 Q55 66 60 61" fill="none" stroke="#7a3a18" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="42" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".5"/>
+    <ellipse cx="68" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".5"/>
+  </svg>`,
+  fox: `<svg width="48" height="48" viewBox="0 0 100 70" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="30,30 22,8 40,22" fill="#e8844a"/><polygon points="31,28 25,14 38,22" fill="#f4a0a0"/>
+    <polygon points="70,30 78,8 60,22" fill="#e8844a"/><polygon points="69,28 75,14 62,22" fill="#f4a0a0"/>
+    <circle cx="50" cy="46" r="24" fill="#e8844a"/>
+    <ellipse cx="50" cy="52" rx="14" ry="11" fill="#f8d8b0"/>
+    <ellipse cx="42" cy="43" rx="5" ry="5.5" fill="#3a2010"/><ellipse cx="58" cy="43" rx="5" ry="5.5" fill="#3a2010"/>
+    <circle cx="43.5" cy="41.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="41.5" r="1.8" fill="#fff"/>
+    <ellipse cx="50" cy="52" rx="4" ry="2.8" fill="#3a2010"/>
+    <ellipse cx="38" cy="50" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+    <ellipse cx="62" cy="50" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+  </svg>`,
+  frog: `<svg width="48" height="48" viewBox="0 0 100 75" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="55" rx="28" ry="24" fill="#6dbf7e"/>
+    <circle cx="35" cy="30" r="12" fill="#5aaf6e"/><circle cx="65" cy="30" r="12" fill="#5aaf6e"/>
+    <circle cx="35" cy="30" r="8" fill="#fff"/><circle cx="65" cy="30" r="8" fill="#fff"/>
+    <circle cx="35" cy="30" r="5" fill="#2a3010"/><circle cx="65" cy="30" r="5" fill="#2a3010"/>
+    <circle cx="36.5" cy="28.5" r="2" fill="#fff"/><circle cx="66.5" cy="28.5" r="2" fill="#fff"/>
+    <path d="M34 60 Q50 73 66 60" fill="none" stroke="#3a8a4a" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="30" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".4"/>
+    <ellipse cx="70" cy="54" rx="6" ry="4" fill="#f4a7c3" opacity=".4"/>
+  </svg>`,
+  squirrel: `<svg width="48" height="48" viewBox="0 0 100 75" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="30" cy="30" r="10" fill="#c86a2e"/><circle cx="30" cy="30" r="5" fill="#e8a080"/>
+    <circle cx="62" cy="30" r="10" fill="#c86a2e"/><circle cx="62" cy="30" r="5" fill="#e8a080"/>
+    <circle cx="46" cy="50" r="24" fill="#c86a2e"/>
+    <ellipse cx="46" cy="55" rx="14" ry="11" fill="#e8c09a"/>
+    <circle cx="38" cy="45" r="5" fill="#3a1a08"/><circle cx="54" cy="45" r="5" fill="#3a1a08"/>
+    <circle cx="39.5" cy="43.5" r="1.8" fill="#fff"/><circle cx="55.5" cy="43.5" r="1.8" fill="#fff"/>
+    <ellipse cx="32" cy="57" rx="7" ry="6" fill="#e0a870" opacity=".7"/>
+    <ellipse cx="60" cy="57" rx="7" ry="6" fill="#e0a870" opacity=".7"/>
+    <ellipse cx="33" cy="52" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+    <ellipse cx="59" cy="52" rx="5" ry="3.5" fill="#f4a7c3" opacity=".45"/>
+  </svg>`,
+  hedgehog: `<svg width="48" height="48" viewBox="0 0 65 55" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="35" cy="35" rx="26" ry="16" fill="#8b6a40"/>
+    <polygon points="14,28 10,15 20,26" fill="#6a4a20"/>
+    <polygon points="24,22 22,8 30,20" fill="#7a5a2e"/>
+    <polygon points="36,19 37,5 42,18" fill="#6a4a20"/>
+    <ellipse cx="32" cy="38" rx="16" ry="10" fill="#d4b080"/>
+    <circle cx="14" cy="30" r="14" fill="#c8a068"/>
+    <ellipse cx="6" cy="33" rx="8" ry="6" fill="#d4b080"/>
+    <circle cx="11" cy="26" r="4" fill="#3a2010"/><circle cx="12" cy="24.5" r="1.5" fill="#fff"/>
+    <ellipse cx="3" cy="33" rx="3.5" ry="2.5" fill="#3a1a08"/>
+    <ellipse cx="17" cy="32" rx="5" ry="3" fill="#f4a7c3" opacity=".45"/>
+  </svg>`,
+  deer: `<svg width="48" height="48" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+    <line x1="38" y1="28" x2="26" y2="14" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+    <line x1="26" y1="14" x2="18" y2="24" stroke="#8b5e3c" stroke-width="3" stroke-linecap="round"/>
+    <line x1="62" y1="28" x2="74" y2="14" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+    <line x1="74" y1="14" x2="82" y2="24" stroke="#8b5e3c" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="50" cy="58" rx="22" ry="24" fill="#c8824a"/>
+    <ellipse cx="28" cy="55" rx="10" ry="14" fill="#c8824a" transform="rotate(-20,28,55)"/>
+    <ellipse cx="28" cy="55" rx="5" ry="9" fill="#e8a080" transform="rotate(-20,28,55)"/>
+    <ellipse cx="72" cy="55" rx="10" ry="14" fill="#c8824a" transform="rotate(20,72,55)"/>
+    <ellipse cx="72" cy="55" rx="5" ry="9" fill="#e8a080" transform="rotate(20,72,55)"/>
+    <ellipse cx="50" cy="62" rx="14" ry="11" fill="#e8b080"/>
+    <circle cx="42" cy="52" r="5" fill="#3a2010"/><circle cx="58" cy="52" r="5" fill="#3a2010"/>
+    <circle cx="43.5" cy="50.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="50.5" r="1.8" fill="#fff"/>
+    <ellipse cx="37" cy="60" rx="6" ry="4" fill="#f4a7c3" opacity=".45"/>
+    <ellipse cx="63" cy="60" rx="6" ry="4" fill="#f4a7c3" opacity=".45"/>
+  </svg>`,
+  bird: `<svg width="48" height="48" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="60" rx="26" ry="22" fill="#a8d4f5"/>
+    <ellipse cx="50" cy="66" rx="15" ry="13" fill="#e0f2ff"/>
+    <ellipse cx="42" cy="18" rx="5" ry="11" fill="#7bbce8" transform="rotate(-15,42,18)"/>
+    <ellipse cx="50" cy="16" rx="5" ry="12" fill="#5aaad8"/>
+    <ellipse cx="58" cy="18" rx="5" ry="11" fill="#7bbce8" transform="rotate(15,58,18)"/>
+    <circle cx="50" cy="38" r="24" fill="#a8d4f5"/>
+    <ellipse cx="50" cy="43" rx="14" ry="12" fill="#e0f2ff"/>
+    <circle cx="42" cy="34" r="5.5" fill="#3a2010"/>
+    <circle cx="43.5" cy="32.5" r="2" fill="#fff"/>
+    <polygon points="30,43 41,39 41,47" fill="#f5c842"/>
+    <ellipse cx="45" cy="45" rx="6" ry="3.5" fill="#f4a7c3" opacity=".5"/>
+  </svg>`,
+  rabbit: `<svg width="48" height="48" viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="36" cy="18" rx="8" ry="22" fill="#f8f0f0"/><ellipse cx="36" cy="18" rx="4" ry="16" fill="#f4b8c0"/>
+    <ellipse cx="64" cy="18" rx="8" ry="22" fill="#f8f0f0"/><ellipse cx="64" cy="18" rx="4" ry="16" fill="#f4b8c0"/>
+    <circle cx="50" cy="52" r="26" fill="#f8f0f0"/>
+    <ellipse cx="50" cy="57" rx="15" ry="12" fill="#ffe8e8"/>
+    <circle cx="42" cy="47" r="5" fill="#3a2030"/><circle cx="58" cy="47" r="5" fill="#3a2030"/>
+    <circle cx="43.5" cy="45.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="45.5" r="1.8" fill="#fff"/>
+    <ellipse cx="50" cy="57" rx="4" ry="2.8" fill="#f08090"/>
+    <ellipse cx="38" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+    <ellipse cx="62" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+  </svg>`
+};
+
+// ── STEPS ──
+// Rabbit is always visible facing crowd (back to screen).
+// Bird flies in at step 8 to say H.B.D from the right side.
+const steps = [
+  // 0: intro
+  {
+    speaker: 'bear', showEnvelope: true,
+    dialog: '今天有一個超級重要的神秘任務！我要去收集所有隱藏的詞語……',
+    bearPos: { side:'left', val:'10%' }, bearShow: true,
+    hint: '👆 點擊繼續', dotActive: 0
+  },
+  // 1: bear reads envelope
+  {
+    speaker: 'bear', showEnvelope: true,
+    dialog: '信封裡說——找到森林裡的夥伴們，每人都藏著一個神秘詞語！',
+    bearPos: { side:'left', val:'10%' }, bearShow: true,
+    hint: '👆 點擊繼續', dotActive: 1
+  },
+  // 2: deer → Wonderful
+  {
+    speaker: 'deer',
+    dialog: '我等你很久啦！我的詞語……請看——',
+    bearPos: { side:'left', val:'2%' }, bearShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    animalWord: { id:'deer', word:'Wonderful' },
+    hint: '👆 點擊繼續', dotActive: 2
+  },
+  // 3: fox → Trust
+  {
+    speaker: 'fox',
+    dialog: '輪到我了！我的詞語最重要，你要牢牢記住——',
+    bearPos: { side:'left', val:'2%' }, bearShow: true,
+    foxPos: { side:'left', val:'18%' }, foxShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    animalWord: { id:'fox', word:'Trust' },
+    hint: '👆 點擊繼續', dotActive: 3
+  },
+  // 4: squirrel → You Are
+  {
+    speaker: 'squirrel',
+    dialog: '嘿嘿！我的兩個字，一起說才好聽喔——',
+    bearPos: { side:'left', val:'1%' }, bearShow: true,
+    foxPos: { side:'left', val:'16%' }, foxShow: true,
+    squirrelPos: { side:'left', val:'30%' }, squirrelShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    animalWord: { id:'squirrel', word:'You Are' },
+    hint: '👆 點擊繼續', dotActive: 4
+  },
+  // 5: frog → Very
+  {
+    speaker: 'frog',
+    dialog: '呱！呱！我跳過來就是為了給你這個字——',
+    bearPos: { side:'left', val:'1%' }, bearShow: true,
+    foxPos: { side:'left', val:'14%' }, foxShow: true,
+    squirrelPos: { side:'left', val:'27%' }, squirrelShow: true,
+    frogPos: { side:'left', val:'40%' }, frogShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    animalWord: { id:'frog', word:'Very' },
+    hint: '👆 點擊繼續', dotActive: 5
+  },
+  // 6: hedgehog → Yourself
+  {
+    speaker: 'hedgehog',
+    dialog: '我滾過來了！這個詞配上第一個才完整喔——',
+    bearPos: { side:'left', val:'1%' }, bearShow: true,
+    foxPos: { side:'left', val:'13%' }, foxShow: true,
+    squirrelPos: { side:'left', val:'25%' }, squirrelShow: true,
+    frogPos: { side:'left', val:'37%' }, frogShow: true,
+    hedgehogPos: { side:'left', val:'49%' }, hedgehogShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    animalWord: { id:'hedgehog', word:'Yourself' },
+    hint: '👆 點擊繼續', dotActive: 6
+  },
+  // 7: bear asks rabbit
+  {
+    speaker: 'bear',
+    dialog: '兔兔……你猜出來了嗎？把所有詞語拼在一起，就是今天大家最想說的話——',
+    bearPos: { side:'left', val:'1%' }, bearShow: true,
+    foxPos: { side:'left', val:'13%' }, foxShow: true,
+    squirrelPos: { side:'left', val:'25%' }, squirrelShow: true,
+    frogPos: { side:'left', val:'37%' }, frogShow: true,
+    hedgehogPos: { side:'left', val:'49%' }, hedgehogShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    hint: '👆 點擊繼續', dotActive: 7
+  },
+  // 8: bird swoops in → H.B.D
+  {
+    speaker: 'bird',
+    dialog: '啾啾！我從天上飛來帶最後一個詞——',
+    bearPos: { side:'left', val:'1%' }, bearShow: true,
+    foxPos: { side:'left', val:'13%' }, foxShow: true,
+    squirrelPos: { side:'left', val:'25%' }, squirrelShow: true,
+    frogPos: { side:'left', val:'37%' }, frogShow: true,
+    hedgehogPos: { side:'left', val:'49%' }, hedgehogShow: true,
+    deerPos: { side:'right', val:'22%' }, deerShow: true,
+    birdPos: { side:'right', val:'10%' }, birdShow: true,
+    animalWord: { id:'bird', word:'H.B.D' },
+    hint: '👆 揭曉答案！', dotActive: 8
+  },
+  // 9: finale
+  { finale: true, dotActive: 9 }
+];
+
+// ── DOM REFS ──
+const elBear     = document.getElementById('bear');
+const elFox      = document.getElementById('fox');
+const elFrog     = document.getElementById('frog');
+const elSquirrel = document.getElementById('squirrel');
+const elHedgehog = document.getElementById('hedgehog');
+const elDeer     = document.getElementById('deer');
+const elBird     = document.getElementById('bird');
+const elRabbit   = document.getElementById('rabbit');
+
+const charMap = {
+  bear: elBear, fox: elFox, frog: elFrog,
+  squirrel: elSquirrel, hedgehog: elHedgehog,
+  deer: elDeer, bird: elBird, rabbit: elRabbit
+};
+
+const topPanel   = document.getElementById('top-panel');
+const speakerAv  = document.getElementById('speaker-avatar');
+const envArea    = document.getElementById('envelope-area');
+const dialogText = document.getElementById('dialog-text');
+const tapHint    = document.getElementById('tap-hint');
+const finaleEl   = document.getElementById('finale');
+const finalMain  = document.getElementById('finale-main');
+const finalSub   = document.getElementById('finale-sub');
+const dots       = Array.from(document.querySelectorAll('.dot'));
+
+let step = 0;
+
+// ── APPLY STEP ──
+function applyStep(s) {
+  const d = steps[s];
+
+  // Progress dots
+  dots.forEach((dot, i) => {
+    dot.classList.remove('active','done');
+    if (i < d.dotActive) dot.classList.add('done');
+    if (i === d.dotActive) dot.classList.add('active');
+  });
+
+  // Finale
+  if (d.finale) {
+    topPanel.style.display = 'none';
+    tapHint.style.display  = 'none';
+    clearAllBubbles();
+    buildFinaleParade();
+    finaleEl.classList.add('show');
+    finalMain.innerHTML = 'Trust Yourself.<br>You Are Very Wonderful.<br>🎂 H.B.D 🎂';
+    finalSub.innerHTML  = '熊熊與所有森林夥伴<br>都在這裡祝福你<br>生日快樂！';
+    startConfetti();
+    return;
+  }
+
+  // Update speaker avatar (keep envelope-area child intact)
+  // Replace only the SVG inside avatar, not the envelope-area div
+  const existingBadge = speakerAv.querySelector('#envelope-area');
+  speakerAv.innerHTML = AVATARS[d.speaker] || '';
+  if (existingBadge) speakerAv.appendChild(existingBadge);
+
+  // Show/hide envelope badge
+  const badge = speakerAv.querySelector('#envelope-area');
+  if (badge) badge.style.display = d.showEnvelope ? 'flex' : 'none';
+
+  dialogText.textContent = d.dialog;
+  tapHint.textContent = d.hint || '👆 點擊繼續';
+
+  // Reset non-rabbit characters
+  ['bear','fox','frog','squirrel','hedgehog','deer','bird'].forEach(id => {
+    const el = charMap[id];
+    el.style.opacity = '0';
+    el.style.left  = '-120px';
+    el.style.right = 'auto';
+  });
+
+  // Position active characters
+  [
+    ['bear','bearPos','bearShow'],
+    ['fox','foxPos','foxShow'],
+    ['frog','frogPos','frogShow'],
+    ['squirrel','squirrelPos','squirrelShow'],
+    ['hedgehog','hedgehogPos','hedgehogShow'],
+    ['deer','deerPos','deerShow'],
+    ['bird','birdPos','birdShow'],
+  ].forEach(([id, posKey, showKey]) => {
+    if (d[showKey] && d[posKey]) {
+      const el = charMap[id];
+      const pos = d[posKey];
+      if (pos.side === 'left') { el.style.left = pos.val; el.style.right = 'auto'; }
+      else                     { el.style.right = pos.val; el.style.left = 'auto'; }
+      el.style.opacity = '1';
+    }
+  });
+
+  // Rabbit always stays visible at right:3%, facing crowd
+  elRabbit.style.right   = '3%';
+  elRabbit.style.left    = 'auto';
+  elRabbit.style.opacity = '1';
+
+  clearAllBubbles();
+
+  if (d.animalWord) {
+    const { id, word } = d.animalWord;
+    const bub = document.getElementById('bubble-' + id);
+    if (bub) {
+      bub.textContent = word;
+      setTimeout(() => bub.classList.add('show'), 480);
+      spawnSparklesNear(charMap[id]);
+    }
+  }
+}
+
+function clearAllBubbles() {
+  document.querySelectorAll('.animal-bubble').forEach(b => {
+    b.classList.remove('show'); b.textContent = '';
+  });
+}
+
+// ── FINALE PARADE (two rows, small SVGs) ──
+const PARADE_SVG = {
+  bear: `<svg width="38" height="44" viewBox="0 0 110 130" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="55" cy="95" rx="32" ry="30" fill="#c8956a"/><ellipse cx="55" cy="100" rx="18" ry="18" fill="#e8c49a"/>
+    <circle cx="55" cy="52" r="30" fill="#c8956a"/>
+    <circle cx="30" cy="28" r="14" fill="#c8956a"/><circle cx="30" cy="28" r="8" fill="#e8a080"/>
+    <circle cx="80" cy="28" r="14" fill="#c8956a"/><circle cx="80" cy="28" r="8" fill="#e8a080"/>
+    <ellipse cx="55" cy="56" rx="18" ry="14" fill="#e8c49a"/>
+    <circle cx="46" cy="46" r="5" fill="#3a2010"/><circle cx="64" cy="46" r="5" fill="#3a2010"/>
+    <circle cx="47.5" cy="44.5" r="1.8" fill="#fff"/><circle cx="65.5" cy="44.5" r="1.8" fill="#fff"/>
+    <ellipse cx="42" cy="54" rx="5" ry="3.5" fill="#f4a7c3" opacity=".5"/>
+    <ellipse cx="68" cy="54" rx="5" ry="3.5" fill="#f4a7c3" opacity=".5"/>
+    <rect x="34" y="74" width="42" height="9" rx="5" fill="#e87baa"/>
+  </svg>`,
+  fox: `<svg width="34" height="42" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="82" rx="25" ry="22" fill="#e8844a"/>
+    <circle cx="50" cy="46" r="24" fill="#e8844a"/>
+    <polygon points="30,30 22,8 40,22" fill="#e8844a"/><polygon points="31,28 25,14 38,22" fill="#f4a0a0"/>
+    <polygon points="70,30 78,8 60,22" fill="#e8844a"/><polygon points="69,28 75,14 62,22" fill="#f4a0a0"/>
+    <ellipse cx="50" cy="52" rx="14" ry="11" fill="#f8d8b0"/>
+    <ellipse cx="42" cy="43" rx="4" ry="5" fill="#3a2010"/><ellipse cx="58" cy="43" rx="4" ry="5" fill="#3a2010"/>
+    <circle cx="43.5" cy="41.5" r="1.5" fill="#fff"/><circle cx="59.5" cy="41.5" r="1.5" fill="#fff"/>
+    <ellipse cx="38" cy="50" rx="4" ry="3" fill="#f4a7c3" opacity=".45"/>
+    <ellipse cx="62" cy="50" rx="4" ry="3" fill="#f4a7c3" opacity=".45"/>
+  </svg>`,
+  frog: `<svg width="34" height="40" viewBox="0 0 100 95" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="70" rx="30" ry="22" fill="#6dbf7e"/>
+    <ellipse cx="50" cy="45" rx="28" ry="24" fill="#6dbf7e"/>
+    <circle cx="35" cy="28" r="12" fill="#5aaf6e"/><circle cx="65" cy="28" r="12" fill="#5aaf6e"/>
+    <circle cx="35" cy="28" r="8" fill="#fff"/><circle cx="65" cy="28" r="8" fill="#fff"/>
+    <circle cx="35" cy="28" r="5" fill="#2a3010"/><circle cx="65" cy="28" r="5" fill="#2a3010"/>
+    <circle cx="36.5" cy="26.5" r="2" fill="#fff"/><circle cx="66.5" cy="26.5" r="2" fill="#fff"/>
+    <path d="M34 55 Q50 68 66 55" fill="none" stroke="#3a8a4a" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="30" cy="48" rx="5" ry="3.5" fill="#f4a7c3" opacity=".4"/>
+    <ellipse cx="70" cy="48" rx="5" ry="3.5" fill="#f4a7c3" opacity=".4"/>
+  </svg>`,
+  squirrel: `<svg width="34" height="42" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="76" cy="78" rx="20" ry="28" fill="#d4854a" transform="rotate(-20,76,78)"/>
+    <ellipse cx="46" cy="85" rx="23" ry="22" fill="#c86a2e"/>
+    <circle cx="46" cy="50" r="24" fill="#c86a2e"/>
+    <circle cx="30" cy="30" r="10" fill="#c86a2e"/><circle cx="30" cy="30" r="5" fill="#e8a080"/>
+    <circle cx="62" cy="30" r="10" fill="#c86a2e"/><circle cx="62" cy="30" r="5" fill="#e8a080"/>
+    <ellipse cx="46" cy="55" rx="14" ry="11" fill="#e8c09a"/>
+    <circle cx="38" cy="45" r="4" fill="#3a1a08"/><circle cx="54" cy="45" r="4" fill="#3a1a08"/>
+    <circle cx="39.5" cy="43.5" r="1.5" fill="#fff"/><circle cx="55.5" cy="43.5" r="1.5" fill="#fff"/>
+  </svg>`,
+  hedgehog: `<svg width="36" height="34" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="55" cy="62" rx="38" ry="22" fill="#8b6a40"/>
+    <polygon points="25,52 20,35 32,48" fill="#6a4a20"/>
+    <polygon points="48,40 48,20 55,38" fill="#6a4a20"/>
+    <polygon points="75,44 80,26 82,42" fill="#6a4a20"/>
+    <ellipse cx="52" cy="66" rx="22" ry="14" fill="#d4b080"/>
+    <circle cx="26" cy="52" r="20" fill="#c8a068"/>
+    <circle cx="22" cy="48" r="5" fill="#3a2010"/><circle cx="23.5" cy="46.5" r="1.8" fill="#fff"/>
+  </svg>`,
+  deer: `<svg width="36" height="48" viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+    <line x1="38" y1="18" x2="26" y2="4" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+    <line x1="26" y1="4" x2="18" y2="14" stroke="#8b5e3c" stroke-width="3" stroke-linecap="round"/>
+    <line x1="62" y1="18" x2="74" y2="4" stroke="#8b5e3c" stroke-width="4" stroke-linecap="round"/>
+    <line x1="74" y1="4" x2="82" y2="14" stroke="#8b5e3c" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="50" cy="95" rx="26" ry="28" fill="#c8824a"/>
+    <ellipse cx="50" cy="50" rx="22" ry="24" fill="#c8824a"/>
+    <ellipse cx="50" cy="56" rx="14" ry="11" fill="#e8b080"/>
+    <circle cx="42" cy="45" r="5" fill="#3a2010"/><circle cx="58" cy="45" r="5" fill="#3a2010"/>
+    <circle cx="43.5" cy="43.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="43.5" r="1.8" fill="#fff"/>
+  </svg>`,
+  bird: `<svg width="34" height="40" viewBox="0 0 100 115" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="78" rx="26" ry="24" fill="#a8d4f5"/>
+    <circle cx="50" cy="44" r="26" fill="#a8d4f5"/>
+    <ellipse cx="50" cy="18" rx="5" ry="13" fill="#5aaad8"/>
+    <ellipse cx="50" cy="48" rx="14" ry="12" fill="#e0f2ff"/>
+    <circle cx="42" cy="40" r="5.5" fill="#3a2010"/>
+    <circle cx="43.5" cy="38.5" r="2" fill="#fff"/>
+    <polygon points="30,48 41,44 41,52" fill="#f5c842"/>
+    <ellipse cx="45" cy="50" rx="5" ry="3.5" fill="#f4a7c3" opacity=".5"/>
+  </svg>`,
+  rabbit: `<svg width="38" height="48" viewBox="0 0 100 125" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="50" cy="90" rx="26" ry="26" fill="#f8f0f0"/>
+    <circle cx="50" cy="52" r="26" fill="#f8f0f0"/>
+    <ellipse cx="36" cy="20" rx="8" ry="22" fill="#f8f0f0"/><ellipse cx="36" cy="20" rx="4" ry="16" fill="#f4b8c0"/>
+    <ellipse cx="64" cy="20" rx="8" ry="22" fill="#f8f0f0"/><ellipse cx="64" cy="20" rx="4" ry="16" fill="#f4b8c0"/>
+    <ellipse cx="50" cy="57" rx="15" ry="12" fill="#ffe8e8"/>
+    <circle cx="42" cy="47" r="5" fill="#3a2030"/><circle cx="58" cy="47" r="5" fill="#3a2030"/>
+    <circle cx="43.5" cy="45.5" r="1.8" fill="#fff"/><circle cx="59.5" cy="45.5" r="1.8" fill="#fff"/>
+    <ellipse cx="50" cy="57" rx="4" ry="2.8" fill="#f08090"/>
+    <ellipse cx="38" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+    <ellipse cx="62" cy="54" rx="6" ry="3.5" fill="#f4a7c3" opacity=".55"/>
+    <path d="M40 72 Q50 78 60 72" fill="none" stroke="#f4a7c3" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="50" cy="74" r="4" fill="#e87baa"/>
+  </svg>`
+};
+const PARADE_LABELS = {
+  bear:'🐻 熊熊', fox:'🦊 狐狸', frog:'🐸 青蛙',
+  squirrel:'🐿 松鼠', hedgehog:'🦔 刺蝟', deer:'🦌 小鹿',
+  bird:'🐦 小鳥', rabbit:'🐰 兔兔'
+};
+
+function buildFinaleParade() {
+  const parade = document.getElementById('finale-parade');
+  parade.innerHTML = '';
+  const row1 = ['bear','fox','frog','squirrel'];
+  const row2 = ['hedgehog','deer','bird','rabbit'];
+  [row1, row2].forEach((row, ri) => {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'parade-row';
+    row.forEach((id, ci) => {
+      const charDiv = document.createElement('div');
+      charDiv.className = 'parade-char';
+      charDiv.style.animationDelay = ((ri * 4 + ci) * 0.13) + 's';
+      charDiv.innerHTML = PARADE_SVG[id] +
+        `<div class="parade-label">${PARADE_LABELS[id]}</div>`;
+      rowDiv.appendChild(charDiv);
+    });
+    parade.appendChild(rowDiv);
+  });
+}
+
+// ── ADVANCE ──
+function advance() {
+  if (step < steps.length - 1) { step++; applyStep(step); }
+}
+document.getElementById('scene').addEventListener('click', advance);
+tapHint.addEventListener('click', e => { e.stopPropagation(); advance(); });
+
+function replayStory(e) {
+  if (e) e.stopPropagation();
+  step = 0;
+  finaleEl.classList.remove('show');
+  topPanel.style.display = '';
+  tapHint.style.display  = '';
+  ['bear','fox','frog','squirrel','hedgehog','deer','bird'].forEach(id => {
+    charMap[id].style.opacity = '0';
+    charMap[id].style.left  = '-120px';
+    charMap[id].style.right = 'auto';
+  });
+  clearAllBubbles();
+  applyStep(0);
+}
+
+applyStep(0);
+
+// ── SPARKLES ──
+function spawnSparklesNear(el) {
+  if (!el) return;
+  const emojis = ['✨','⭐','🌟','💫'];
+  setTimeout(() => {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width) return;
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        const sp = document.createElement('div');
+        sp.className = 'sparkle';
+        sp.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        sp.style.left = (rect.left + Math.random() * rect.width) + 'px';
+        sp.style.top  = (rect.top  + Math.random() * rect.height * .6) + 'px';
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 700);
+      }, i * 110);
+    }
+  }, 520);
+}
+
+// ── CONFETTI ──
+function startConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#f5c842','#f4a7c3','#7ec8e3','#c9bbea','#f4894a','#a3c97a','#e87baa','#ffffff'];
+  const pieces = Array.from({length:160}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    w: 6 + Math.random() * 10,
+    h: 4 + Math.random() * 8,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI * 2,
+    vx: (Math.random() - .5) * 2,
+    vy: 1.5 + Math.random() * 3,
+    vr: (Math.random() - .5) * .12,
+  }));
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y > canvas.height) { p.y = -20; p.x = Math.random() * canvas.width; }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+</script>
+</body>
+</html>
